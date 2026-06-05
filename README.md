@@ -4,7 +4,7 @@ Agent Skill for designing complex features and refactoring tasks with AI coding 
 
 ## The problem
 
-AI agents tend to jump straight into writing code without thinking ahead. For complex tasks (such as porting code between projects, multi-file feature additions, or architectural refactorings), this leads to:
+AI agents tend to jump straight into writing code without thinking ahead. For complex tasks (such as multi-file feature additions, architectural refactorings, or porting code between projects), this leads to:
 
 - **Spaghetti changes** -- chaotic, unstructured modifications that are extremely difficult to review and debug.
 - **Broken dependencies** -- files referencing modules or symbols that haven't been defined or imported correctly.
@@ -27,7 +27,7 @@ This skill teaches the agent a disciplined, multi-phase design and review workfl
 
 Traditional software design templates are written for human readers. This skill is optimized specifically for **agentic workflows** and the cognitive patterns (and failure modes) of LLMs:
 
-- **Additive Phasing (L1 to LN-1)**: LLMs easily get lost in cascading refactoring errors. By forcing early layers to be strictly additive (creating new files only) and leaving modifications of existing code for the final layer, the codebase is kept compiling and testable at every commit.
+- **Safe Modifications (L1 to LN-1)**: LLMs easily get lost in cascading refactoring errors. By restricting early layers to backward-compatible changes only (new files, new exports, additive defaults) and leaving breaking modifications for the final layer, the codebase is kept compiling and testable at every commit.
 - **Red-Teaming via Multi-Agent Review**: AI agents are poor at self-correction within the same context loop. Moving the review phase to a separate "explorer" agent prevents bias and uncovers hidden API mismatches.
 - **Concrete Code over Pseudocode**: High-level designs lead to low-level hallucinations. Requiring exact import paths and code signatures forces the agent to solve typing and dependency details *before* writing execution logic.
 - **Context-Bound Local Memory**: By storing designs in an untracked local `designs/` directory, the agent retains a persistent local memory that survives context resets, without polluting the repository's git commit history.
