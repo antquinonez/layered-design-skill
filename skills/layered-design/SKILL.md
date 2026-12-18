@@ -21,7 +21,11 @@ them for correctness, then implements layer by layer.
 - Multi-file feature additions
 - Architectural changes affecting multiple modules
 - Porting code between projects
-- Any task where "measure twice, cut once" applies
+
+Small tasks -- a single concern, no new cross-module API, one set of
+acceptance criteria -- may collapse to a single overview document whose
+Layer summary carries the plan. Review it yourself against the Phase 3
+checklist and implement in one pass.
 
 ## Phase 1: Research
 
@@ -29,8 +33,8 @@ Before writing any design:
 
 1. **Understand the change surface** -- read all files that will be created
    or modified. For ports: read the source code being moved. For new features:
-   read existing modules that set conventions. Use the Task tool for large
-   codebases.
+   read existing modules that set conventions. Use a subagent for large
+   codebases, if your environment supports one.
 2. **Map the integration surface** -- understand where new code connects to
    existing code. Read existing modules, their exports, their type
    definitions, their tests.
@@ -42,7 +46,9 @@ Before writing any design:
 
 ## Phase 2: Write Designs
 
-Create an untracked `designs/` directory. Add it to `.gitignore`.
+Create an untracked `designs/` directory. Add it to `.gitignore` -- a
+repo-visible change; keep it out of feature commits, or use
+`.git/info/exclude` to leave no repo footprint.
 
 ### File structure
 
@@ -73,7 +79,7 @@ Must include:
 - **Key design principles** -- 3-5 rules governing the design
 - **Adaptation notes** -- for ports: what changes from source to target.
   For new features: key decisions vs. any prior sketch or issue description.
-- **Exports strategy** -- what `__init__.py` files need updating per layer
+- **Exports strategy** -- what public exports need updating per layer
 - **Testing strategy** -- how each layer is tested
 
 ### Layer documents (01-L1-..., 02-L2-..., etc.)
@@ -104,11 +110,12 @@ Each layer document must include:
 2. **Prefer direct implementation over abstraction.** Write the code that
    solves the problem rather than adding adapter layers or indirection.
 3. **Show actual code.** Every design must include the actual function
-   signatures, dataclass definitions, and import paths that will be used.
-   Not pseudocode.
+   signatures, type definitions (e.g., dataclasses), and import paths
+   that will be used. Not pseudocode.
 4. **Specify import paths exactly.** Write `from src.core.graph import ...`
    not `import the graph module`.
-5. **Address `__init__.py`** in each layer.
+5. **Address public exports** in each layer (e.g., `__init__.py`,
+   `index.ts`).
 6. **Co-locate prerequisite changes.** If a layer depends on a config
    class or helper function, add those changes in the same layer document
    under "Files modified" -- do not defer them to a later layer. The
@@ -124,20 +131,22 @@ Each layer document must include:
 
 After writing all designs, run a consistency review:
 
-Use the Task tool to launch an explore agent that reads ALL design documents
-and ALL referenced source files. Check for:
+Launch a subagent -- if your environment supports one -- that reads ALL
+of this feature's design documents and ALL referenced source files. If
+no subagent is available, re-read ALL of them yourself in a dedicated
+pass, checking against the files, not from memory. Check for:
 
 1. **Import path correctness** -- do proposed imports work given directory
    structure?
 2. **API consistency** -- do designs reference each other's APIs correctly?
 3. **Backward compatibility** -- will changes break existing behavior?
-4. **Line number references** -- are cited line numbers still accurate?
-5. **Missing pieces** -- anything needed for implementation not covered?
-6. **Contradictions** -- do designs contradict each other?
-7. **`__init__.py` changes** -- are new modules properly exported?
-8. **Undefined references** -- are all function/class names used in code
-   snippets actually defined somewhere?
-9. **Cross-layer test dependencies** -- if a layer introduces test-only
+4. **Missing pieces** -- anything needed for implementation not covered?
+5. **Contradictions** -- do designs contradict each other?
+6. **Public exports** -- are new modules properly exported and importable?
+7. **Undefined references** -- are all function/class names used in code
+   snippets actually defined somewhere, and do cited files and symbols
+   still exist as described?
+8. **Cross-layer test dependencies** -- if a layer introduces test-only
    mechanisms (fixtures, spies, context variables), verify that downstream
    layers can access them through nested call chains without adding test
    parameters to production APIs. Check every layer that calls a lower
@@ -168,24 +177,33 @@ Implement layers in dependency order. For each layer:
 
 1. Read the design document
 2. Implement the changes described
-3. Run `ruff check` and `pyright` on changed files
+3. Run the repo's lint and typecheck on changed files -- use the commands
+   the repo itself runs (AGENTS.md/CLAUDE.md, Makefile, package.json
+   scripts, or CI config; e.g., `ruff` and `pyright` in a Python repo)
 4. Write/run tests for the layer
-5. Verify acceptance criteria from the design
-6. Only then move to the next layer
+5. Run the existing test suite -- every existing test must still pass
+   (rule 1's safety test)
+6. Verify acceptance criteria from the design
+7. Commit the layer (message references the layer number and feature
+   slug) -- or stage and report if the project's commit flow is
+   user-owned
+8. Only then move to the next layer
 
 ### Implementation checklist (per layer)
 
 - [ ] Files created match design
 - [ ] Files modified match design
-- [ ] `__init__.py` exports updated
-- [ ] `ruff check` passes
-- [ ] `pyright` passes
+- [ ] Public exports updated
+- [ ] Repo lint passes
+- [ ] Typecheck passes
 - [ ] Tests written and passing
+- [ ] Existing test suite still passes
 - [ ] Acceptance criteria verified
+- [ ] Layer committed (or handed off)
 
 ### After all layers
 
-- Run full test suite: `pytest`
-- Run full lint: `ruff check .`
-- Run full typecheck: `pyright`
+- Run the repo's full test suite
+- Run the repo's full lint
+- Run the repo's full typecheck
 - Verify no regressions in existing tests
